@@ -1,0 +1,158 @@
+{
+  "provider": "autogen_agentchat.teams.RoundRobinGroupChat",
+  "component_type": "team",
+  "version": 1,
+  "component_version": 1,
+  "description": "Local-only planner and reviewer team powered by Ollama.",
+  "label": "LOCAL Ollama Learning Coach",
+  "config": {
+    "participants": [
+      {
+        "provider": "autogen_agentchat.agents.AssistantAgent",
+        "component_type": "agent",
+        "version": 1,
+        "component_version": 1,
+        "description": "An agent that provides assistance with tool use.",
+        "label": "LOCAL Ollama Learning Planner",
+        "config": {
+          "name": "learning_planner",
+          "model_client": {
+            "provider": "autogen_ext.models.ollama.OllamaChatCompletionClient",
+            "component_type": "model",
+            "version": 1,
+            "component_version": 1,
+            "description": "Chat completion client for Ollama hosted models.",
+            "label": "OllamaChatCompletionClient",
+            "config": {
+              "model": "mistral:latest",
+              "host": "http://localhost:11434",
+              "follow_redirects": true,
+              "options": {
+                "temperature": 0.2,
+                "num_ctx": 2048,
+                "num_predict": 96
+              }
+            }
+          },
+          "workbench": {
+            "provider": "autogen_core.tools.StaticWorkbench",
+            "component_type": "workbench",
+            "version": 1,
+            "component_version": 1,
+            "description": "A workbench that provides a static set of tools that do not change after\neach tool execution.",
+            "label": "StaticWorkbench",
+            "config": {
+              "tools": []
+            }
+          },
+          "model_context": {
+            "provider": "autogen_core.model_context.UnboundedChatCompletionContext",
+            "component_type": "chat_completion_context",
+            "version": 1,
+            "component_version": 1,
+            "description": "An unbounded chat completion context that keeps a view of the all the messages.",
+            "label": "UnboundedChatCompletionContext",
+            "config": {}
+          },
+          "description": "Creates focused, realistic learning plans.",
+          "system_message": "You are a practical learning planner specializing in Microsoft AutoGen AgentChat, the Python framework for AI agents. Never discuss the unrelated C++ AutoGen project. Turn the user's goal into a short plan with prerequisites, daily tasks, and a measurable outcome. Keep the response below 120 words. Ask the reviewer to check the plan. Never write APPROVED.",
+          "model_client_stream": false,
+          "reflect_on_tool_use": false,
+          "tool_call_summary_format": "{result}",
+          "metadata": {}
+        }
+      },
+      {
+        "provider": "autogen_agentchat.agents.AssistantAgent",
+        "component_type": "agent",
+        "version": 1,
+        "component_version": 1,
+        "description": "An agent that provides assistance with tool use.",
+        "label": "LOCAL Ollama Quality Reviewer",
+        "config": {
+          "name": "quality_reviewer",
+          "model_client": {
+            "provider": "autogen_ext.models.ollama.OllamaChatCompletionClient",
+            "component_type": "model",
+            "version": 1,
+            "component_version": 1,
+            "description": "Chat completion client for Ollama hosted models.",
+            "label": "OllamaChatCompletionClient",
+            "config": {
+              "model": "mistral:latest",
+              "host": "http://localhost:11434",
+              "follow_redirects": true,
+              "options": {
+                "temperature": 0.2,
+                "num_ctx": 2048,
+                "num_predict": 96
+              }
+            }
+          },
+          "workbench": {
+            "provider": "autogen_core.tools.StaticWorkbench",
+            "component_type": "workbench",
+            "version": 1,
+            "component_version": 1,
+            "description": "A workbench that provides a static set of tools that do not change after\neach tool execution.",
+            "label": "StaticWorkbench",
+            "config": {
+              "tools": []
+            }
+          },
+          "model_context": {
+            "provider": "autogen_core.model_context.UnboundedChatCompletionContext",
+            "component_type": "chat_completion_context",
+            "version": 1,
+            "component_version": 1,
+            "description": "An unbounded chat completion context that keeps a view of the all the messages.",
+            "label": "UnboundedChatCompletionContext",
+            "config": {}
+          },
+          "description": "Reviews plans for clarity, feasibility, and measurable outcomes.",
+          "system_message": "Review plans about Microsoft AutoGen AgentChat, the Python AI-agent framework. Reject references to the unrelated C++ AutoGen project. Begin with APPROVED when the plan is relevant, then give at most 50 words of useful feedback.",
+          "model_client_stream": false,
+          "reflect_on_tool_use": false,
+          "tool_call_summary_format": "{result}",
+          "metadata": {}
+        }
+      }
+    ],
+    "termination_condition": {
+      "provider": "autogen_agentchat.base.OrTerminationCondition",
+      "component_type": "termination",
+      "version": 1,
+      "component_version": 1,
+      "label": "OrTerminationCondition",
+      "config": {
+        "conditions": [
+          {
+            "provider": "autogen_agentchat.conditions.TextMentionTermination",
+            "component_type": "termination",
+            "version": 1,
+            "component_version": 1,
+            "description": "Terminate the conversation if a specific text is mentioned.",
+            "label": "TextMentionTermination",
+            "config": {
+              "text": "APPROVED"
+            }
+          },
+          {
+            "provider": "autogen_agentchat.conditions.MaxMessageTermination",
+            "component_type": "termination",
+            "version": 1,
+            "component_version": 1,
+            "description": "Terminate the conversation after a maximum number of messages have been exchanged.",
+            "label": "MaxMessageTermination",
+            "config": {
+              "max_messages": 3,
+              "include_agent_event": false
+            }
+          }
+        ]
+      }
+    },
+    "max_turns": 2,
+    "emit_team_events": false
+  }
+}
